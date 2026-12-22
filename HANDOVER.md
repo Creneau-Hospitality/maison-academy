@@ -85,6 +85,14 @@ How Maison Academy fits together and where everything lives. Names only, never p
 - New cards from a JSON draft: `python3 scripts/make_new_cards_sql.py <migration_name> content/drafts/a-cards.json [more files]`; a card can carry `"media"`.
 - **Caution:** content changes made in the SQL editor keep a card's status (the "back to review" rule only applies to studio edits). Reset `status`, `reviewed_by` and the kitchen check yourself in the same script.
 
+### Knowledge centre (0025)
+
+- Staff app: Home > Knowledge centre (`/learn`). Categories (`kb_sections`: the six card tracks, plus any the admin adds), each with guides (`kb_items`: pages written in the studio, or files) and, for track categories, the live cards by sub-topic as study pages with answers ("Cover the answers" to test yourself). Search covers guide titles, summaries, page text and live cards. What was opened stays on the phone for low signal; files need a connection.
+- Studio: Knowledge centre. Admin, content reviewers and venue managers write and upload; the admin, or a reviewer for that category's track, publishes. A change by someone who can't publish puts a published item back to draft. Only the admin adds, renames, orders or hides categories. Removing an item retires it and deletes its file; the audit log keeps the record.
+- Page text uses simple marks (`##` heading, `-` bullet, `1.` step, `**bold**`, `>` note); no HTML is ever shown.
+- Files: private storage bucket `knowledge`, PDF, JPG, PNG, WebP or MP4, up to 50 MB, saved as `<category>/<random id>.<ext>`. Staff can only open a file while its item is published, through a link that runs out after an hour. Supabase Free includes 1 GB of files and limited monthly download traffic, so keep videos short.
+- Staff and studio reach the tables only through the `kb_*` functions; there is no direct table access.
+
 ### Content rules the database enforces
 
 - Only admins and content reviewers can read cards. Reviewers can only change cards in their own tracks.

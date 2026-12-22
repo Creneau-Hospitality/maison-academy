@@ -10,6 +10,7 @@ import {
 import Practice, { RhythmLine, TeamLine } from './Practice';
 import { ProgrammePage, TierDetail, TierPanel } from './Programme';
 import { PrivacyText } from './Privacy';
+import Knowledge from './Knowledge';
 
 // Android offers an install prompt; keep it for the Install help screen.
 let installPrompt: (Event & { prompt: () => Promise<void> }) | null = null;
@@ -47,6 +48,7 @@ export default function StaffApp({ path }: { path: string }) {
   if (route === '/misses') return <Practice mode="misses" onNeedLogin={needLogin} />;
   if (route === '/progress') return <Progress onNeedLogin={needLogin} />;
   if (route === '/programme') return <ProgrammePage onNeedLogin={needLogin} />;
+  if (route === '/learn' || route.startsWith('/learn/')) return <Knowledge key={route} route={route} onNeedLogin={needLogin} />;
   if (route.startsWith('/programme/study/')) return <Practice key={route} mode="study" stepId={route.split('/')[3]} onNeedLogin={needLogin} />;
   if (route.startsWith('/programme/exam/')) return <Practice key={route} mode="step" stepId={route.split('/')[3]} onNeedLogin={needLogin} />;
   return <Home onNeedLogin={needLogin} />;
@@ -272,6 +274,12 @@ function Home({ onNeedLogin }: { onNeedLogin: () => void }) {
           <span className="info">{home.programme.current.status === 'signoff' ? 'Exam passed. Ask your manager to sign you off ›' : home.programme.current.tries_left === 0 && !home.programme.current.open_attempt ? 'Keep studying; ask your manager for a retry ›' : 'Study, then take the step exam ›'}</span>
         </button>
       )}
+
+      <button className="panel level-link kb-home" onClick={() => navigate('/learn')}>
+        <span className="label">Knowledge centre</span>
+        <span className="big">Read, look up and study</span>
+        <span className="info">Guides and cards by category ›</span>
+      </button>
 
       <Reminders home={home} />
 

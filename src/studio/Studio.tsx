@@ -13,6 +13,7 @@ import Settings from './Settings';
 import Staff from './Staff';
 import Dashboard from './Dashboard';
 import MenuSets from './MenuSets';
+import KnowledgeAdmin from './Knowledge';
 
 export interface StudioData {
   access: Access;
@@ -84,6 +85,7 @@ export default function Studio({ path }: { path: string }) {
       { to: '/studio/import', label: 'Import', on: sub === 'import' },
       { to: '/studio/export', label: 'Export', on: sub === 'export' },
     ] : []),
+    ...(hasAccess ? [{ to: '/studio/knowledge', label: 'Knowledge centre', on: sub.startsWith('knowledge') }] : []),
     ...(isManager ? [{ to: '/studio/staff', label: 'Staff', on: sub === 'staff' }] : []),
     ...(access.admin ? [
       { to: '/studio/menu', label: 'New on the menu', on: sub === 'menu' },
@@ -102,6 +104,7 @@ export default function Studio({ path }: { path: string }) {
     );
   } else if (sub.startsWith('dashboard') && isManager) page = <Dashboard access={access} path={path} />;
   else if (sub === 'staff' && isManager) page = <Staff />;
+  else if (sub.startsWith('knowledge')) page = <KnowledgeAdmin path={path} />;
   else if (sub === 'menu' && access.admin) page = <MenuSets ctx={ctx} />;
   else if (!isContent && sub === '') page = <Dashboard access={access} path="/studio/dashboard" />;
   else if (sub === '') page = <CardList ctx={ctx} path={path} />;

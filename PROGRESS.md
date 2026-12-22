@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** 4, pilot ready. The pieces are built and live (21 October); the go-live steps wait for David (accounts, paid plans, privacy notice, roster).
-**Last updated:** 21 October 2026.
+**Last updated:** 22 December 2026.
 
 ## Done
 
@@ -94,6 +94,9 @@
 - 5 Nov: **254 new food cards** from David's October 2026 menu file (Full Menu Descriptions MM-AR), all in review: 48 lunch and dinner and 18 breakfast dish-knowledge cards, 25 "Menu words" cards, 11 allergen cards (+1 menu-words allergen card; kitchen check needed), and 152 photo cards ("Which dish is this?", wrong options from the same menu section) in two new units, Dish photos: breakfast / lunch and dinner. Photos served from `/menu/2026-10/` (metadata stripped) and kept on the phone for low signal. The live Tuna Tartare nut card was corrected (pine nuts) and is back in review. Points the file contradicts are in `content/MENU_OCT26_FLAGS.md`; no card uses them. Migration 0024 applied 5 November; local checks, answer-vs-file cross-check, phone screen test.
 
 - 11 Nov: David couldn't get into the studio. Checked: the site, sign-in service and database all answer, and a made-up login gets the normal "didn't match" reply. The studio used to sit on "Loading…" if the saved sign-in couldn't be checked (no connection to the server), and showed "didn't match" for every kind of problem. Now: after 8 seconds it shows the sign-in page with a note, and messages say which it is (no connection, too many tries, email not confirmed, password doesn't match). Screen tests for each case.
+
+- 22 Dec: **Knowledge centre** (David). Staff: Home > Knowledge centre, with six categories (the card tracks); each holds guides (pages or files: PDF, photos, short MP4 videos) and the live cards by topic as study pages with answers, plus "Cover the answers" to test yourself. Search across guides and cards. Opened items stay on the phone for low signal. Studio: Knowledge centre to write pages (with a live preview), upload files, publish and order; the admin also manages categories. Files in a private bucket. Migration 0025 (not applied live yet). Tests: database rebuilt locally from all 25 migrations, 66 new checks; 46 screen checks on phone and desktop against the local database (staff, David, a venue manager), no banned words, no sideways scrolling.
+- 22 Dec: the site address https://maison-academy.netlify.app answers "Not Found" from Netlify (no site at that address). Database, sign-in and nightly backups are fine. Needs David's Netlify login to restore.
 
 ## Next
 
