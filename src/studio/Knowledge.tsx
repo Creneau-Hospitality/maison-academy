@@ -1,4 +1,4 @@
-// Studio · Knowledge centre (David, 22 December 2026).
+// Studio · Knowledge centre (David, 22 December 2026; training material only from 23 December).
 // Studio users write pages and upload files (PDF, photos, short MP4 videos) into
 // categories. The admin, or a content reviewer for the category, publishes.
 // The admin adds, renames, orders and hides categories.
@@ -52,11 +52,13 @@ function List({ d, reload }: { d: AdminData; reload: () => Promise<void> }) {
     if (error) setMsg({ kind: 'blush', text: error.message }); else { if (done) setMsg({ kind: 'sky', text: done }); await reload(); }
   };
   const drafts = d.items.filter((i) => i.status === 'draft').length;
+  const sectionDrafts = (sec: string) => d.items.filter((i) => i.section_id === sec && i.status === 'draft').length;
+  const [confirmSec, setConfirmSec] = useState('');
   const canPublishSomewhere = d.sections.some((s) => s.can_publish);
   return (
     <div className="wrap" style={{ maxWidth: 1000 }}>
       <h1>Knowledge centre</h1>
-      <p>What staff see under “Knowledge centre” in the app: your guides (pages and files) and the live cards of each category as study pages. Drafts stay here until they're published.</p>
+      <p>What staff see under “Knowledge centre” in the app: the training material, as pages and files, by category. Drafts stay here until they're published.</p>
       {!canPublishSomewhere && <p className="note sky">You can write and upload. David or a content reviewer for the category publishes it.</p>}
       <div className="actions">
         <button onClick={() => navigate(BASE + '/new-page')}>Write a page</button>
@@ -71,7 +73,18 @@ function List({ d, reload }: { d: AdminData; reload: () => Promise<void> }) {
         return (
           <section key={s.id} className="panel" style={{ marginTop: 16 }}>
             <h2 style={{ margin: 0 }}>{s.name}</h2>
-            <p className="info">{s.live_cards ? `${s.live_cards} live cards shown as study pages · ` : ''}{s.can_publish ? 'You can publish here' : 'Publishing: David or a reviewer'}</p>
+            <p className="info">{items.length} {items.length === 1 ? 'guide' : 'guides'}{sectionDrafts(s.id) ? `, ${sectionDrafts(s.id)} ${sectionDrafts(s.id) === 1 ? 'draft' : 'drafts'}` : ''} · {s.can_publish ? 'You can publish here' : 'Publishing: David or a reviewer'}</p>
+            {s.can_publish && sectionDrafts(s.id) > 0 && (
+              confirmSec === s.id ? (
+                <div className="note sky">
+                  <p style={{ marginTop: 0 }}>Publish all {sectionDrafts(s.id)} drafts in {s.name}? Staff see them straight away. You can unpublish any of them later.</p>
+                  <div className="actions">
+                    <button className="small" disabled={!!busy} onClick={async () => { setConfirmSec(''); await act(s.id, 'kb_publish_section', { p_section: s.id }, `Published all drafts in ${s.name}.`); }}>Publish all</button>
+                    <button className="small outline" disabled={!!busy} onClick={() => setConfirmSec('')}>Not yet</button>
+                  </div>
+                </div>
+              ) : <button className="small outline" disabled={!!busy} onClick={() => setConfirmSec(s.id)}>Publish all drafts ({sectionDrafts(s.id)})</button>
+            )}
             {items.length === 0 && <p className="info">No guides yet.</p>}
             {items.map((i, k) => (
               <div key={i.id} className="kb-admin-row">
@@ -259,7 +272,7 @@ function Categories({ d, reload }: { d: AdminData; reload: () => Promise<void> }
     <div className="wrap" style={{ maxWidth: 1000 }}>
       <p><a {...linkProps(BASE)}>‹ Knowledge centre</a></p>
       <h1>Categories</h1>
-      <p>The six card categories come first; each shows its live cards as study pages. Categories you add hold guides only.</p>
+      <p>The categories staff see in the knowledge centre, in this order.</p>
       {msg && <p className={'note ' + msg.kind}>{msg.text}</p>}
       <div className="panel">
         {d.sections.map((s, k) => <CategoryRow key={s.id + s.name + s.intro + s.active} s={s} first={k === 0} last={k === d.sections.length - 1}
@@ -290,7 +303,7 @@ function CategoryRow({ s, first, last, count, busy, call }: {
       <span className="grow">
         <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-label="Category name" style={{ width: '100%' }} />
         <input value={intro} maxLength={300} onChange={(e) => setIntro(e.target.value)} aria-label="One line about it" placeholder="One line about it (optional)" style={{ width: '100%', marginTop: 6 }} />
-        <span className="info">{count} {count === 1 ? 'guide' : 'guides'}{s.track_id ? ` · ${s.live_cards} live cards` : ''}{s.active ? '' : ' · hidden from staff'}</span>
+        <span className="info">{count} {count === 1 ? 'guide' : 'guides'}{s.active ? '' : ' · hidden from staff'}</span>
       </span>
       {changed && <button className="small" disabled={busy} onClick={() => void call('kb_save_section', { p: { id: s.id, name, intro } }, 'Saved.')}>Save</button>}
       <button className="small outline" disabled={busy || first} onClick={() => void call('kb_move_section', { p_id: s.id, p_dir: -1 })} aria-label={`Move ${s.name} up`}>↑</button>

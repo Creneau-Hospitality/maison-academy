@@ -277,8 +277,8 @@ function Home({ onNeedLogin }: { onNeedLogin: () => void }) {
 
       <button className="panel level-link kb-home" onClick={() => navigate('/learn')}>
         <span className="label">Knowledge centre</span>
-        <span className="big">Read, look up and study</span>
-        <span className="info">Guides and cards by category ›</span>
+        <span className="big">Our training material</span>
+        <span className="info">Service, menu, drinks, selling and SOPs ›</span>
       </button>
 
       <Reminders home={home} />

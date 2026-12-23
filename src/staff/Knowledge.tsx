@@ -1,22 +1,20 @@
 // Staff app · Knowledge centre (David, 22 December 2026).
-// Every signed-in staff member can read the published pages and files, and study
-// the live cards by topic. A copy of what was opened stays on the phone for low signal.
+// Every signed-in staff member can read the published training material (pages and
+// files) by category. Since 23 December it holds the training material only; the
+// question cards stay in daily practice. A copy of what was opened stays on the phone.
 // Copyright © 2026 Creneau Hospitality. All rights reserved.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { navigate } from '../lib/router';
 import { fileKind, fileSize, RichText } from '../lib/richtext';
-import { NeedLogin, Offline, rpc, staffDb, store, type StaffCard } from './api';
+import { NeedLogin, Offline, rpc, staffDb, store } from './api';
 
 export interface KbItem {
   id: string; section_id: string; kind: 'page' | 'file'; title: string; summary: string;
   file_path: string | null; file_name: string | null; file_type: string | null; file_bytes: number | null;
   updated_at: string; version: number; body?: string; section?: string; status?: string;
 }
-export interface KbSection {
-  id: string; name: string; intro: string; items: KbItem[]; units: { id: string; name: string; cards: number }[];
-}
-interface UnitCards { unit: { id: string; name: string; section: string | null; section_id: string | null }; cards: StaffCard[] }
-interface Found { items: (KbItem & { section: string })[]; cards: { id: string; unit_id: string; unit: string; prompt: string }[] }
+export interface KbSection { id: string; name: string; intro: string; items: KbItem[] }
+interface Found { items: (KbItem & { section: string })[] }
 
 // Load from the server, keep a copy on the phone, fall back to the copy offline.
 function useCached<T>(key: string, fn: string, args: Record<string, unknown> | undefined, onNeedLogin: () => void) {
@@ -55,20 +53,13 @@ const Waiting = ({ state, msg }: { state: string; msg?: string }) =>
   : <div className="loading">Loading…</div>;
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const sectionLine = (s: KbSection) => {
-  const cards = s.units.reduce((a, u) => a + u.cards, 0);
-  const parts = [];
-  if (s.items.length) parts.push(plural(s.items.length, 'guide'));
-  if (cards) parts.push(plural(cards, 'card'));
-  return parts.join(' · ') || 'Nothing here yet';
-};
+const sectionLine = (s: KbSection) => (s.items.length ? plural(s.items.length, 'guide') : 'Nothing here yet');
 
 // --- Router -----------------------------------------------------------------------
 export default function Knowledge({ route, onNeedLogin }: { route: string; onNeedLogin: () => void }) {
   const [, , kind, id] = route.split('/');            // /learn/<kind>/<id>
   if (kind === 's' && id) return <SectionPage id={decodeURIComponent(id)} onNeedLogin={onNeedLogin} />;
   if (kind === 'i' && id) return <ItemPage id={decodeURIComponent(id)} onNeedLogin={onNeedLogin} />;
-  if (kind === 'u' && id) return <UnitPage id={decodeURIComponent(id)} onNeedLogin={onNeedLogin} />;
   return <IndexPage onNeedLogin={onNeedLogin} />;
 }
 
@@ -91,7 +82,7 @@ function IndexPage({ onNeedLogin }: { onNeedLogin: () => void }) {
           // Offline: search the titles kept on the phone.
           const low = t.toLowerCase();
           const items = (data ?? []).flatMap((s) => s.items.filter((i) => (i.title + ' ' + i.summary).toLowerCase().includes(low)).map((i) => ({ ...i, section: s.name })));
-          setFound({ items, cards: [] });
+          setFound({ items });
         })
         .finally(() => setSearching(false));
     }, 300);
@@ -101,10 +92,10 @@ function IndexPage({ onNeedLogin }: { onNeedLogin: () => void }) {
   return (
     <Shell title="Knowledge centre" back="/">
       <h1>Knowledge centre</h1>
-      <p className="info">Everything we train on, by category. Read it, look things up on shift, study the cards.</p>
+      <p className="info">Our training material, by category. Read it before a shift and look things up during one.</p>
       <label className="field kb-search">
         <span className="label">Search</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="A dish, a step, an allergen…" enterKeyHint="search" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="A dish, a cocktail, a step…" enterKeyHint="search" />
       </label>
 
       {q.trim().length >= 2 ? (
@@ -129,7 +120,7 @@ function IndexPage({ onNeedLogin }: { onNeedLogin: () => void }) {
 
 function SearchResults({ found, searching, q }: { found: Found | null; searching: boolean; q: string }) {
   if (!found) return <div className="loading">{searching ? 'Searching…' : ''}</div>;
-  if (!found.items.length && !found.cards.length) return <p className="note cream">Nothing found for “{q}”. Try a shorter word.</p>;
+  if (!found.items.length) return <p className="note cream">Nothing found for “{q}”. Try a shorter word.</p>;
   return (
     <div>
       {found.items.length > 0 && (
@@ -139,18 +130,6 @@ function SearchResults({ found, searching, q }: { found: Found | null; searching
             {found.items.map((i) => (
               <li key={i.id}><button className="kb-row" onClick={() => navigate(`/learn/i/${i.id}`)}>
                 <span>{i.title}</span><span className="info">{i.section}{i.kind === 'file' ? ` · ${fileKind(i.file_type)}` : ''}</span>
-              </button></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {found.cards.length > 0 && (
-        <div className="panel">
-          <h3>Cards</h3>
-          <ul className="kb-list">
-            {found.cards.map((c) => (
-              <li key={c.id}><button className="kb-row" onClick={() => navigate(`/learn/u/${encodeURIComponent(c.unit_id)}#${encodeURIComponent(c.id)}`)}>
-                <span>{c.prompt}</span><span className="info">{c.unit}</span>
               </button></li>
             ))}
           </ul>
@@ -183,20 +162,7 @@ function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void 
           </ul>
         </div>
       )}
-      {s.units.length > 0 && (
-        <div className="panel">
-          <h3>Study the cards</h3>
-          <p className="info">Questions with their answers and why they matter, by topic.</p>
-          <ul className="kb-list">
-            {s.units.map((u) => (
-              <li key={u.id}><button className="kb-row" onClick={() => navigate(`/learn/u/${encodeURIComponent(u.id)}`)}>
-                <span>{u.name}</span><span className="info">{plural(u.cards, 'card')}</span>
-              </button></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {!s.items.length && !s.units.length && <p className="note cream">Nothing here yet. Check back soon.</p>}
+      {!s.items.length && <p className="note cream">Nothing here yet. Check back soon.</p>}
     </Shell>
   );
 }
@@ -242,60 +208,6 @@ export function FileView({ item, client = staffDb }: { item: KbItem; client?: ty
           <a className="btn wide" href={url} target="_blank" rel="noopener noreferrer">Open the PDF</a>
         </div>
       )}
-    </div>
-  );
-}
-
-// --- Cards of one topic, for studying ----------------------------------------------------
-function UnitPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void }) {
-  const { data, state, msg } = useCached<UnitCards>(`ma-kb-unit-${id}`, 'kb_unit_cards', { p_unit: id }, onNeedLogin);
-  const [cover, setCover] = useState<boolean>(store.get('ma-kb-cover', false));
-  const [shown, setShown] = useState<Record<string, boolean>>({});
-  const target = useMemo(() => decodeURIComponent(location.hash.slice(1)), []);
-  useEffect(() => {
-    if (!data || !target) return;
-    const el = document.getElementById('card-' + target);
-    if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('kb-flash'); }
-  }, [data, target]);
-  const back = data?.unit.section_id ? `/learn/s/${encodeURIComponent(data.unit.section_id)}` : '/learn';
-  const toggle = (v: boolean) => { setCover(v); setShown({}); store.set('ma-kb-cover', v); };
-  return (
-    <Shell title={data?.unit.section ?? 'Knowledge centre'} back={back}>
-      {!data ? <Waiting state={state} msg={msg} /> : (
-        <>
-          <h1>{data.unit.name}</h1>
-          <p className="info">{plural(data.cards.length, 'card')}{state === 'offline' ? ' · offline: your last copy' : ''}</p>
-          <label className="check kb-cover">
-            <input type="checkbox" checked={cover} onChange={(e) => toggle(e.target.checked)} />
-            <span>Cover the answers, to test myself</span>
-          </label>
-          {data.cards.length === 0 && <p className="note cream">No cards here yet.</p>}
-          <ol className="kb-cards">
-            {data.cards.map((c) => (
-              <li key={c.id} id={'card-' + c.id} className="panel kb-card">
-                {c.media && <img className="card-img" src={c.media} alt="" loading="lazy" />}
-                <p className="q small">{c.prompt}</p>
-                {cover && !shown[c.id]
-                  ? <button className="small outline" onClick={() => setShown({ ...shown, [c.id]: true })}>Show the answer</button>
-                  : <StudyAnswer c={c} />}
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-    </Shell>
-  );
-}
-
-function StudyAnswer({ c }: { c: StaffCard }) {
-  return (
-    <div className="kb-answer">
-      <p className="label">{c.type === 'order' ? 'The order' : c.answer.length > 1 ? 'The answers' : 'The answer'}</p>
-      {c.type === 'order'
-        ? <ol className="answer-list">{c.answer.map((a) => <li key={a}>{a}</li>)}</ol>
-        : <ul className="answer-list plain">{c.answer.map((a) => <li key={a}>{a}</li>)}</ul>}
-      {c.explanation && <p>{c.explanation}</p>}
-      {c.why_it_matters && <div className="why"><span className="label">Why it matters</span><p>{c.why_it_matters}</p></div>}
     </div>
   );
 }
