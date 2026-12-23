@@ -99,6 +99,8 @@
 - 22 Dec: the site address https://maison-academy.netlify.app answers "Not Found" from Netlify (no site at that address). Database, sign-in and nightly backups are fine. Needs David's Netlify login to restore.
 - 23 Dec: the site is back (David) and serves the build with the knowledge centre. The studio sign-in page shows within seconds (the 11 November fix works live).
 - 23 Dec: **Knowledge centre now holds the training material** (David): the card study pages are gone from it, and 57 readable pages written from the training documents are in the studio as drafts, by category (service 7, food 15, drinks 11, upselling 2, suggestive selling 9, SOPs 13). Each category has "Publish all drafts" in the studio. Migration 0026, applied live (fingerprint checked). Pages loaded through a private loading table in 16 pieces, each checked by fingerprint; the loader confirmed the whole set before saving, and the table is empty again. Tests: 19 database checks, 44 screen checks, and all 57 pages opened on an iPhone-size screen (no sideways scrolling, no raw marks showing, search finds "negroni").
+- 23 Dec: **Menu item templates** (David): Food and Drinks in the knowledge centre now hold one template per item (photo, description, key selling points, what's in it, good to know, pairings, upsell, allergens after the kitchen check), grouped by menu section with photos. Studio: write or edit a template with a live preview, upload a photo, record the kitchen check, and Import menu items from a file. Migration 0027, applied live (fingerprint checked; live check as David rolled back). 233 drafts prepared (161 food, 72 drinks; 210 with photos) in the import file on David's Desktop, waiting for David to import and review. Tests: 26 database checks; 36 screen checks importing the real file (phone and desktop), plus the earlier 66, 19 and 44.
+- 23 Dec: **Maison Training Files** on David's Desktop: the training files used, by category, with Word versions of the pages, photos, templates and an index.
 
 ## Next
 
@@ -106,7 +108,7 @@
 2. `phase-3` release: published by David on 21 October.
 3. Watch the nightly backup for its first few nights (GitHub > Actions > Database backup).
 4. Go-live checklist (see `reports/2026-10-21-pilot-checklist.md`): shared mailbox as owner (Netlify: the account's email); no paid plans; final privacy notice from counsel; Netlify protection off; remove the demo venue; turn on go-live; reminders "all"; soft test with 3 to 5 staff in mid-December.
-5. Still open: kitchen check of the 31 allergen cards; cards in review; David to read the 57 knowledge-centre drafts and publish them by category.
+5. Still open: kitchen check of the 31 allergen cards; cards in review; David to read the 57 knowledge-centre drafts and publish them by category; David to import the 233 menu item templates (Studio > Knowledge centre > Import menu items) and review them; kitchen check of item allergens.
 6. Decisions still to confirm (defaults in use): weekly target 4 sets, level targets, what Level 3 earns, English only for version 1, the app's name.
 
 ## Known issues
