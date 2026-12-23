@@ -1,17 +1,20 @@
 // Staff app · Knowledge centre (David, 22 December 2026).
 // Every signed-in staff member can read the published training material (pages and
 // files) by category. Since 23 December it holds the training material only; the
-// question cards stay in daily practice. A copy of what was opened stays on the phone.
+// question cards stay in daily practice. Menu item templates (photo, description, selling
+// points, pairings, upsell) since 23 December. A copy of what was opened stays on the phone.
 // Copyright © 2026 Creneau Hospitality. All rights reserved.
 import { useEffect, useState } from 'react';
 import { navigate } from '../lib/router';
 import { fileKind, fileSize, RichText } from '../lib/richtext';
+import { ItemPhoto, MenuItemView, type ItemFields } from '../lib/menuitem';
 import { NeedLogin, Offline, rpc, staffDb, store } from './api';
 
 export interface KbItem {
-  id: string; section_id: string; kind: 'page' | 'file'; title: string; summary: string;
+  id: string; section_id: string; kind: 'page' | 'file' | 'item'; title: string; summary: string;
   file_path: string | null; file_name: string | null; file_type: string | null; file_bytes: number | null;
   updated_at: string; version: number; body?: string; section?: string; status?: string;
+  group?: string | null; photo?: string | null; allergen_checked?: boolean; item?: ItemFields;
 }
 export interface KbSection { id: string; name: string; intro: string; items: KbItem[] }
 interface Found { items: (KbItem & { section: string })[] }
@@ -53,7 +56,33 @@ const Waiting = ({ state, msg }: { state: string; msg?: string }) =>
   : <div className="loading">Loading…</div>;
 
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const sectionLine = (s: KbSection) => (s.items.length ? plural(s.items.length, 'guide') : 'Nothing here yet');
+const isMenu = (i: KbItem) => i.kind === 'item';
+const sectionLine = (s: KbSection) => {
+  const g = s.items.filter((i) => !isMenu(i)).length, m = s.items.length - g;
+  const parts = [g ? plural(g, 'guide') : '', m ? plural(m, 'menu item') : ''].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Nothing here yet';
+};
+const kindLine = (i: KbItem) => (isMenu(i) ? `Menu item${i.group ? ` · ${i.group}` : ''}` : i.kind === 'file' ? fileKind(i.file_type) : '');
+
+// Menu items in their menu groups, in order of first appearance.
+function byGroup(items: KbItem[]) {
+  const out: { group: string; items: KbItem[] }[] = [];
+  for (const i of items) {
+    const g = i.group || 'Other';
+    const hit = out.find((x) => x.group === g);
+    if (hit) hit.items.push(i); else out.push({ group: g, items: [i] });
+  }
+  return out;
+}
+
+function MenuRow({ i }: { i: KbItem }) {
+  return (
+    <li><button className="kb-row kb-menu-row" onClick={() => navigate(`/learn/i/${i.id}`)}>
+      <ItemPhoto path={i.photo} alt="" client={staffDb} className="kb-thumb" />
+      <span className="grow"><span>{i.title}</span>{i.summary && i.summary !== i.group && <span className="info">{i.summary}</span>}</span>
+    </button></li>
+  );
+}
 
 // --- Router -----------------------------------------------------------------------
 export default function Knowledge({ route, onNeedLogin }: { route: string; onNeedLogin: () => void }) {
@@ -125,11 +154,11 @@ function SearchResults({ found, searching, q }: { found: Found | null; searching
     <div>
       {found.items.length > 0 && (
         <div className="panel">
-          <h3>Guides</h3>
+          <h3>Found</h3>
           <ul className="kb-list">
             {found.items.map((i) => (
               <li key={i.id}><button className="kb-row" onClick={() => navigate(`/learn/i/${i.id}`)}>
-                <span>{i.title}</span><span className="info">{i.section}{i.kind === 'file' ? ` · ${fileKind(i.file_type)}` : ''}</span>
+                <span>{i.title}</span><span className="info">{i.section}{kindLine(i) ? ` · ${kindLine(i)}` : ''}</span>
               </button></li>
             ))}
           </ul>
@@ -143,17 +172,19 @@ function SearchResults({ found, searching, q }: { found: Found | null; searching
 function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void }) {
   const { data, state, msg } = useCached<KbSection[]>('ma-kb-index', 'kb_index', undefined, onNeedLogin);
   const s = data?.find((x) => x.id === id);
+  const guides = s ? s.items.filter((i) => !isMenu(i)) : [];
+  const groups = s ? byGroup(s.items.filter(isMenu)) : [];
   if (!s) return <Shell title="Knowledge centre" back="/learn">{data && state !== 'loading' ? <p className="note cream">This category isn't available any more.</p> : <Waiting state={state} msg={msg} />}</Shell>;
   return (
     <Shell title="Knowledge centre" back="/learn">
       <h1>{s.name}</h1>
       {s.intro && <p>{s.intro}</p>}
       {state === 'offline' && <p className="note cream">Offline: showing your last copy.</p>}
-      {s.items.length > 0 && (
+      {guides.length > 0 && (
         <div className="panel">
           <h3>Guides</h3>
           <ul className="kb-list">
-            {s.items.map((i) => (
+            {guides.map((i) => (
               <li key={i.id}><button className="kb-row" onClick={() => navigate(`/learn/i/${i.id}`)}>
                 <span>{i.title}</span>
                 <span className="info">{i.kind === 'file' ? `${fileKind(i.file_type)} · ${fileSize(i.file_bytes)}` : 'Page'}{i.summary ? ` · ${i.summary}` : ''}</span>
@@ -161,6 +192,17 @@ function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void 
             ))}
           </ul>
         </div>
+      )}
+      {groups.length > 0 && (
+        <>
+          <p className="kb-jump">{groups.map((g, k) => <a key={g.group} href={`#g${k}`}>{g.group}</a>)}</p>
+          {groups.map((g, k) => (
+            <div key={g.group} className="panel kb-group" id={`g${k}`}>
+              <h3>{g.group}</h3>
+              <ul className="kb-list">{g.items.map((i) => <MenuRow key={i.id} i={i} />)}</ul>
+            </div>
+          ))}
+        </>
       )}
       {!s.items.length && <p className="note cream">Nothing here yet. Check back soon.</p>}
     </Shell>
@@ -176,9 +218,11 @@ function ItemPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void }) 
       {!it ? <Waiting state={state} msg={msg} /> : (
         <article>
           <h1>{it.title}</h1>
-          {it.summary && <p className="info">{it.summary}</p>}
+          {(it.kind === 'item' ? it.group || it.summary : it.summary) && <p className="info">{it.kind === 'item' ? it.group || it.summary : it.summary}</p>}
           {state === 'offline' && <p className="note cream">Offline: showing your last copy.</p>}
-          {it.kind === 'page' ? <RichText text={it.body ?? ''} /> : <FileView item={it} />}
+          {it.kind === 'page' ? <RichText text={it.body ?? ''} />
+            : it.kind === 'item' ? <MenuItemView title={it.title} item={it.item ?? {}} checked={!!it.allergen_checked} client={staffDb} />
+            : <FileView item={it} />}
           <p className="info kb-updated">Updated {new Date(it.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </article>
       )}

@@ -479,3 +479,23 @@ td.actions-cell button + button { margin-left: 4px; }
 .kb-help code { background: var(--cream); padding: 0 4px; }
 .kb-admin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .kb-admin-row .grow { flex: 1 1 240px; min-width: 0; }
+
+/* Menu item templates (23 December) */
+.kb-jump { display: flex; flex-wrap: wrap; gap: 6px 12px; font: 400 14px/1.4 var(--sans); }
+.kb-group { scroll-margin-top: 12px; }
+.kb-row.kb-menu-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
+.kb-menu-row .grow { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kb-thumb { flex: 0 0 auto; width: 56px; height: 56px; object-fit: cover; background: var(--cream); border: 1px solid var(--line); }
+.kb-thumb.big { width: 160px; height: 120px; display: block; margin-bottom: 8px; }
+.kb-photo-wait { background: var(--cream); }
+.kb-item-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--cream); border: 1px solid var(--line); margin: 8px 0 12px; }
+.kb-lead { font-size: 18px; line-height: 1.5; }
+.kb-item-part { margin-top: 20px; }
+.kb-item-part h2 { font-size: 18px; margin: 0 0 6px; }
+.kb-item-part p { margin: 4px 0; }
+.kb-bullets { margin: 4px 0; padding-left: 20px; }
+.kb-bullets li + li { margin-top: 4px; }
+.kb-sell { background: var(--white); border: 1px solid var(--line); padding: 12px 16px; }
+.kb-allergy { border-left: 4px solid var(--blush); padding-left: 12px; }
+.info-strong { font-weight: 500; }
+.kb-edit textarea.kb-short { min-height: 0; font: 400 15px/1.5 var(--sans); }
