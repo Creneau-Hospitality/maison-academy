@@ -140,6 +140,8 @@ To add a reviewer or the kitchen checker: invite them in Supabase (Authenticatio
 - The Supabase **publishable** key is in `src/lib/supabase.ts`. It is meant to be public: every visitor's browser receives it. Access is controlled by row-level security in the database.
 - The **secret / service-role** key and the database password never go in the repository, in front-end code or in chat. When server code needs them they go in Netlify or Supabase environment variables.
 
+- **Applying a migration when scripts are off in the browser pane** (after a sign-in there): in the SQL editor, type one line at a time (the editor adds brackets to typed text, so never paste-type a whole file). 1) `select net.http_get('<raw.githubusercontent.com URL of the migration at a commit>');` gives a request id. 2) `select status_code, encode(sha256(convert_to(content,'UTF8')),'hex') from net._http_response where id = <id>;` must match `sha256sum` of the tested file. 3) A `do` block that reads `content`, checks the same fingerprint and then `execute`s it. Used for 0025.
+
 ## Database backups
 
 - **What:** `.github/workflows/backup.yml` on GitHub Actions. Every night at 03:00 Dubai it dumps roles, structure and data (Supabase's own method, `supabase db dump`; data from the `public` and `auth` schemas only, because the app uses no file storage, realtime or vault), encrypts the three files with `BACKUP_PASSPHRASE` (gpg, AES-256) and keeps them as a download on that run's page: 30 days, Sunday copies 90 days. Nothing goes into the repository.
