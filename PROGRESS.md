@@ -102,6 +102,7 @@
 - 23 Dec: **Menu item templates** (David): Food and Drinks in the knowledge centre now hold one template per item (photo, description, key selling points, what's in it, good to know, pairings, upsell, allergens after the kitchen check), grouped by menu section with photos. Studio: write or edit a template with a live preview, upload a photo, record the kitchen check, and Import menu items from a file. Migration 0027, applied live (fingerprint checked; live check as David rolled back). 233 drafts prepared (161 food, 72 drinks; 210 with photos) in the import file on David's Desktop, waiting for David to import and review. Tests: 26 database checks; 36 screen checks importing the real file (phone and desktop), plus the earlier 66, 19 and 44.
 - 23 Dec: **Wines**: 15 wine templates from David's tasting notes, live as drafts with 14 bottle photos from African + Eastern; G&T templates and page now say Fever-Tree (David).
 - 23 Dec: **Maison Training Files** on David's Desktop: the training files used, by category, with Word versions of the pages, photos, templates and an index.
+- 23 Dec: **Rest of the drinks menu**: 114 more drink templates (28 wines, 23 beers and ciders, 63 spirits and aperitifs) live as drafts, with 105 bottle photos and descriptions from the African + Eastern website (David). Live check: 114 drafts, 105 photos, 17 groups; photos load from the live site. Drinks now has 201 templates. Training Files updated (Drink item templates, import file, wine and beer/spirit photos, index).
 
 ## Next
 
@@ -109,7 +110,7 @@
 2. `phase-3` release: published by David on 21 October.
 3. Watch the nightly backup for its first few nights (GitHub > Actions > Database backup).
 4. Go-live checklist (see `reports/2026-10-21-pilot-checklist.md`): shared mailbox as owner (Netlify: the account's email); no paid plans; final privacy notice from counsel; Netlify protection off; remove the demo venue; turn on go-live; reminders "all"; soft test with 3 to 5 staff in mid-December.
-5. Still open: kitchen check of the 31 allergen cards; cards in review; David to read the 57 knowledge-centre drafts and publish them by category; David to import the 233 menu item templates (Studio > Knowledge centre > Import menu items) and review them; kitchen check of item allergens.
+5. Still open: kitchen check of the 31 allergen cards; cards in review; David to read the 57 knowledge-centre drafts and publish them by category; David to review the 362 menu item templates (161 food, 201 drinks) and publish them; kitchen check of item allergens; bar lead to answer the To confirm notes on the wine, beer and spirit templates.
 6. Decisions still to confirm (defaults in use): weekly target 4 sets, level targets, what Level 3 earns, English only for version 1, the app's name.
 
 ## Known issues
