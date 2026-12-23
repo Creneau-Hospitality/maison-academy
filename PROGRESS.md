@@ -103,6 +103,7 @@
 - 23 Dec: **Wines**: 15 wine templates from David's tasting notes, live as drafts with 14 bottle photos from African + Eastern; G&T templates and page now say Fever-Tree (David).
 - 23 Dec: **Maison Training Files** on David's Desktop: the training files used, by category, with Word versions of the pages, photos, templates and an index.
 - 23 Dec: **Rest of the drinks menu**: 114 more drink templates (28 wines, 23 beers and ciders, 63 spirits and aperitifs) live as drafts, with 105 bottle photos and descriptions from the African + Eastern website (David). Live check: 114 drafts, 105 photos, 17 groups; photos load from the live site. Drinks now has 201 templates. Training Files updated (Drink item templates, import file, wine and beer/spirit photos, index).
+- 23 Dec: **Folders** (David): Food menu and Drinks now open on folders (7 food, 5 drinks), with the menu sections inside. Migration 0028, applied live (fingerprint checked): 362 templates in folders, none left out; studio check as David rolled back. Tests: 18 database checks, 30 screen checks (phone and desktop), earlier 66, 19, 26 and 44 still pass. Word copies and import file rearranged by folder.
 
 ## Next
 
