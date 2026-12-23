@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface ItemFields {
-  group?: string; photo?: string; description?: string; selling_points?: string[];
+  folder?: string; group?: string; photo?: string; description?: string; selling_points?: string[];
   ingredients?: string; method?: string; background?: string; pairings?: string[]; upsell?: string[];
   allergens?: string; dietary?: string; notes?: string[];
 }

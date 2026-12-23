@@ -2,7 +2,8 @@
 // Every signed-in staff member can read the published training material (pages and
 // files) by category. Since 23 December it holds the training material only; the
 // question cards stay in daily practice. Menu item templates (photo, description, selling
-// points, pairings, upsell) since 23 December. A copy of what was opened stays on the phone.
+// points, pairings, upsell) since 23 December, in folders (Breakfast, Mains, Wines, Spirits…)
+// since 23 December. A copy of what was opened stays on the phone.
 // Copyright © 2026 Creneau Hospitality. All rights reserved.
 import { useEffect, useState } from 'react';
 import { navigate } from '../lib/router';
@@ -14,7 +15,7 @@ export interface KbItem {
   id: string; section_id: string; kind: 'page' | 'file' | 'item'; title: string; summary: string;
   file_path: string | null; file_name: string | null; file_type: string | null; file_bytes: number | null;
   updated_at: string; version: number; body?: string; section?: string; status?: string;
-  group?: string | null; photo?: string | null; allergen_checked?: boolean; item?: ItemFields;
+  folder?: string | null; group?: string | null; photo?: string | null; allergen_checked?: boolean; item?: ItemFields;
 }
 export interface KbSection { id: string; name: string; intro: string; items: KbItem[] }
 interface Found { items: (KbItem & { section: string })[] }
@@ -62,7 +63,7 @@ const sectionLine = (s: KbSection) => {
   const parts = [g ? plural(g, 'guide') : '', m ? plural(m, 'menu item') : ''].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'Nothing here yet';
 };
-const kindLine = (i: KbItem) => (isMenu(i) ? `Menu item${i.group ? ` · ${i.group}` : ''}` : i.kind === 'file' ? fileKind(i.file_type) : '');
+const kindLine = (i: KbItem) => (isMenu(i) ? `Menu item${i.folder ? ` · ${i.folder}` : ''}${i.group && i.group !== i.folder ? ` · ${i.group}` : ''}` : i.kind === 'file' ? fileKind(i.file_type) : '');
 
 // Menu items in their menu groups, in order of first appearance.
 function byGroup(items: KbItem[]) {
@@ -73,6 +74,36 @@ function byGroup(items: KbItem[]) {
     if (hit) hit.items.push(i); else out.push({ group: g, items: [i] });
   }
   return out;
+}
+
+// Folders in order of first appearance; items without a folder stay outside.
+function byFolder(items: KbItem[]) {
+  const out: { folder: string; items: KbItem[] }[] = [];
+  for (const i of items) {
+    if (!i.folder) continue;
+    const hit = out.find((x) => x.folder === i.folder);
+    if (hit) hit.items.push(i); else out.push({ folder: i.folder, items: [i] });
+  }
+  return out;
+}
+// "Breakfast – Benedicts" reads as "Benedicts" inside the Breakfast folder.
+const inFolder = (group: string, folder?: string | null) => (folder && group.startsWith(folder + ' – ') ? group.slice(folder.length + 3) : group);
+const folderPath = (section: string, folder: string) => `/learn/s/${encodeURIComponent(section)}/${encodeURIComponent(folder)}`;
+
+function MenuGroups({ items, folder }: { items: KbItem[]; folder?: string }) {
+  const groups = byGroup(items);
+  if (!groups.length) return null;
+  return (
+    <>
+      {groups.length > 1 && <p className="kb-jump">{groups.map((g, k) => <a key={g.group} href={`#g${k}`}>{inFolder(g.group, folder)}</a>)}</p>}
+      {groups.map((g, k) => (
+        <div key={g.group} className="panel kb-group" id={`g${k}`}>
+          <h3>{inFolder(g.group, folder)}</h3>
+          <ul className="kb-list">{g.items.map((i) => <MenuRow key={i.id} i={i} />)}</ul>
+        </div>
+      ))}
+    </>
+  );
 }
 
 function MenuRow({ i }: { i: KbItem }) {
@@ -86,7 +117,8 @@ function MenuRow({ i }: { i: KbItem }) {
 
 // --- Router -----------------------------------------------------------------------
 export default function Knowledge({ route, onNeedLogin }: { route: string; onNeedLogin: () => void }) {
-  const [, , kind, id] = route.split('/');            // /learn/<kind>/<id>
+  const [, , kind, id, sub] = route.split('/');       // /learn/<kind>/<id>[/<folder>]
+  if (kind === 's' && id && sub) return <FolderPage id={decodeURIComponent(id)} folder={decodeURIComponent(sub)} onNeedLogin={onNeedLogin} />;
   if (kind === 's' && id) return <SectionPage id={decodeURIComponent(id)} onNeedLogin={onNeedLogin} />;
   if (kind === 'i' && id) return <ItemPage id={decodeURIComponent(id)} onNeedLogin={onNeedLogin} />;
   return <IndexPage onNeedLogin={onNeedLogin} />;
@@ -173,7 +205,9 @@ function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void 
   const { data, state, msg } = useCached<KbSection[]>('ma-kb-index', 'kb_index', undefined, onNeedLogin);
   const s = data?.find((x) => x.id === id);
   const guides = s ? s.items.filter((i) => !isMenu(i)) : [];
-  const groups = s ? byGroup(s.items.filter(isMenu)) : [];
+  const menu = s ? s.items.filter(isMenu) : [];
+  const folders = byFolder(menu);
+  const loose = menu.filter((i) => !i.folder);
   if (!s) return <Shell title="Knowledge centre" back="/learn">{data && state !== 'loading' ? <p className="note cream">This category isn't available any more.</p> : <Waiting state={state} msg={msg} />}</Shell>;
   return (
     <Shell title="Knowledge centre" back="/learn">
@@ -193,18 +227,43 @@ function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void 
           </ul>
         </div>
       )}
-      {groups.length > 0 && (
-        <>
-          <p className="kb-jump">{groups.map((g, k) => <a key={g.group} href={`#g${k}`}>{g.group}</a>)}</p>
-          {groups.map((g, k) => (
-            <div key={g.group} className="panel kb-group" id={`g${k}`}>
-              <h3>{g.group}</h3>
-              <ul className="kb-list">{g.items.map((i) => <MenuRow key={i.id} i={i} />)}</ul>
-            </div>
-          ))}
-        </>
+      {folders.length > 0 && (
+        <div className="kb-sections">
+          {folders.map((f) => {
+            const groups = byGroup(f.items).map((g) => inFolder(g.group, f.folder));
+            const pic = f.items.find((i) => i.photo)?.photo;
+            return (
+              <button key={f.folder} className="panel level-link kb-folder" onClick={() => navigate(folderPath(s.id, f.folder))}>
+                <ItemPhoto path={pic} alt="" client={staffDb} className="kb-thumb" />
+                <span className="grow">
+                  <span className="big">{f.folder}</span>
+                  {groups.length > 1 || groups[0] !== f.folder ? <span className="info">{groups.join(' · ')}</span> : null}
+                  <span className="info">{plural(f.items.length, 'item')} ›</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
+      <MenuGroups items={loose} />
       {!s.items.length && <p className="note cream">Nothing here yet. Check back soon.</p>}
+    </Shell>
+  );
+}
+
+// --- One folder of menu items (Food › Mains, Drinks › Wines…) --------------------------
+function FolderPage({ id, folder, onNeedLogin }: { id: string; folder: string; onNeedLogin: () => void }) {
+  const { data, state, msg } = useCached<KbSection[]>('ma-kb-index', 'kb_index', undefined, onNeedLogin);
+  const s = data?.find((x) => x.id === id);
+  const items = s ? s.items.filter((i) => isMenu(i) && i.folder === folder) : [];
+  const back = `/learn/s/${encodeURIComponent(id)}`;
+  if (!s || !items.length) return <Shell title={s?.name ?? 'Knowledge centre'} back={s ? back : '/learn'}>{data && state !== 'loading' ? <p className="note cream">This folder isn't available any more.</p> : <Waiting state={state} msg={msg} />}</Shell>;
+  return (
+    <Shell title={s.name} back={back}>
+      <h1>{folder}</h1>
+      <p className="info">{s.name} · {plural(items.length, 'item')}</p>
+      {state === 'offline' && <p className="note cream">Offline: showing your last copy.</p>}
+      <MenuGroups items={items} folder={folder} />
     </Shell>
   );
 }
@@ -212,7 +271,7 @@ function SectionPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void 
 // --- A page or a file -----------------------------------------------------------------
 function ItemPage({ id, onNeedLogin }: { id: string; onNeedLogin: () => void }) {
   const { data: it, state, msg } = useCached<KbItem>(`ma-kb-item-${id}`, 'kb_item', { p_id: id }, onNeedLogin);
-  const back = it ? `/learn/s/${encodeURIComponent(it.section_id)}` : '/learn';
+  const back = !it ? '/learn' : it.kind === 'item' && it.folder ? folderPath(it.section_id, it.folder) : `/learn/s/${encodeURIComponent(it.section_id)}`;
   return (
     <Shell title={it?.section ?? 'Knowledge centre'} back={back}>
       {!it ? <Waiting state={state} msg={msg} /> : (

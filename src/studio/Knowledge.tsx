@@ -4,7 +4,7 @@
 // The admin adds, renames, orders and hides categories. Menu item templates (23 December):
 // written here or imported by the admin from a file; the kitchen check shows the allergens.
 // Copyright © 2026 Creneau Hospitality. All rights reserved.
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { linkProps, navigate } from '../lib/router';
 import { FORMAT_HELP, fileKind, fileSize, RichText } from '../lib/richtext';
@@ -93,8 +93,9 @@ function List({ d, reload }: { d: AdminData; reload: () => Promise<void> }) {
               ) : <button className="small outline" disabled={!!busy} onClick={() => setConfirmSec(s.id)}>Publish all drafts ({sectionDrafts(s.id)})</button>
             )}
             {items.length === 0 && <p className="info">Nothing here yet.</p>}
-            {items.map((i, k) => (
-              <div key={i.id} className="kb-admin-row">
+            {items.map((i, k) => (<Fragment key={i.id}>
+              {i.kind === 'item' && i.folder && i.folder !== items[k - 1]?.folder && <h3 className="kb-admin-folder">{i.folder}</h3>}
+              <div className="kb-admin-row">
                 <span className={'kb-status ' + i.status}>{i.status === 'published' ? 'Published' : 'Draft'}</span>
                 <span className="grow">
                   <a {...linkProps(`${BASE}/edit/${i.id}`)}>{i.title}</a><br />
@@ -108,7 +109,7 @@ function List({ d, reload }: { d: AdminData; reload: () => Promise<void> }) {
                   ? <button className="small" disabled={!!busy} onClick={() => void act(i.id, 'kb_set_status', { p_id: i.id, p_status: 'published' }, `Published: ${i.title}.`)}>Publish</button>
                   : <button className="small outline" disabled={!!busy} onClick={() => void act(i.id, 'kb_set_status', { p_id: i.id, p_status: 'draft' }, `Taken down: ${i.title}. It's a draft again.`)}>Unpublish</button>)}
               </div>
-            ))}
+            </Fragment>))}
           </section>
         );
       })}
@@ -293,6 +294,9 @@ function ItemEditor({ d, item, reload }: { d: AdminData; item?: AdminItem; reloa
   }, [item]);
 
   const set = (k: keyof ItemFields, v: string) => setF((o) => ({ ...o, [k]: v }));
+  const inSection = d.items.filter((x) => x.section_id === section && x.kind === 'item');
+  const folderNames = [...new Set(inSection.map((x) => x.folder).filter((x): x is string => !!x))];
+  const groupNames = [...new Set(inSection.filter((x) => !f.folder || x.folder === f.folder).map((x) => x.group).filter((x): x is string => !!x))];
   const current: ItemFields = { ...f, selling_points: toLines(lists.selling_points), pairings: toLines(lists.pairings), upsell: toLines(lists.upsell), notes: toLines(lists.notes) };
   const checked = !!full?.allergen_checked_at;
   const allergyChanged = checked && ((f.allergens ?? '') !== (full?.item_full.allergens ?? '') || (f.dietary ?? '') !== (full?.item_full.dietary ?? ''));
@@ -380,9 +384,15 @@ function ItemEditor({ d, item, reload }: { d: AdminData; item?: AdminItem; reloa
               <label className="field"><span className="label">Name</span>
                 <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Burrata" />
               </label>
-              <label className="field"><span className="label">Menu section</span>
-                <input value={f.group ?? ''} maxLength={80} onChange={(e) => set('group', e.target.value)} placeholder="e.g. Sharing" />
+              <label className="field"><span className="label">Folder</span>
+                <input value={f.folder ?? ''} maxLength={80} list="kb-folders" onChange={(e) => set('folder', e.target.value)} placeholder="e.g. Mains" />
+                <datalist id="kb-folders">{folderNames.map((n) => <option key={n} value={n} />)}</datalist>
               </label>
+              <label className="field"><span className="label">Menu section</span>
+                <input value={f.group ?? ''} maxLength={80} list="kb-groups" onChange={(e) => set('group', e.target.value)} placeholder="e.g. Sharing" />
+                <datalist id="kb-groups">{groupNames.map((n) => <option key={n} value={n} />)}</datalist>
+              </label>
+              <p className="info" style={{ marginTop: -4 }}>Staff open the category, then the folder, then the menu section. Pick an existing folder or type a new one.</p>
               <div className="field"><span className="label">Photo</span>
                 {f.photo && !photoFile && <ItemPhoto path={f.photo} alt={title} client={supabase} className="kb-thumb big" />}
                 <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0] ?? null)} />
@@ -429,7 +439,7 @@ function ItemEditor({ d, item, reload }: { d: AdminData; item?: AdminItem; reloa
           </div>
           <div>
             <span className="label">How staff see it</span>
-            <div className="kb-preview"><h1 style={{ marginTop: 0 }}>{title || 'Name'}</h1>{f.group && <p className="info">{f.group}</p>}
+            <div className="kb-preview"><h1 style={{ marginTop: 0 }}>{title || 'Name'}</h1>{(f.folder || f.group) && <p className="info">{[f.folder, f.group].filter(Boolean).join(' › ')}</p>}
               <MenuItemView title={title} item={photoFile ? { ...current, photo: undefined } : current} checked={checked && !allergyChanged} client={supabase} studio /></div>
           </div>
         </div>
