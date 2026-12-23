@@ -85,13 +85,15 @@ How Maison Academy fits together and where everything lives. Names only, never p
 - New cards from a JSON draft: `python3 scripts/make_new_cards_sql.py <migration_name> content/drafts/a-cards.json [more files]`; a card can carry `"media"`.
 - **Caution:** content changes made in the SQL editor keep a card's status (the "back to review" rule only applies to studio edits). Reset `status`, `reviewed_by` and the kitchen check yourself in the same script.
 
-### Knowledge centre (0025)
+### Knowledge centre (0025, 0026)
 
-- Staff app: Home > Knowledge centre (`/learn`). Categories (`kb_sections`: the six card tracks, plus any the admin adds), each with guides (`kb_items`: pages written in the studio, or files) and, for track categories, the live cards by sub-topic as study pages with answers ("Cover the answers" to test yourself). Search covers guide titles, summaries, page text and live cards. What was opened stays on the phone for low signal; files need a connection.
-- Studio: Knowledge centre. Admin, content reviewers and venue managers write and upload; the admin, or a reviewer for that category's track, publishes. A change by someone who can't publish puts a published item back to draft. Only the admin adds, renames, orders or hides categories. Removing an item retires it and deletes its file; the audit log keeps the record.
-- Page text uses simple marks (`##` heading, `-` bullet, `1.` step, `**bold**`, `>` note); no HTML is ever shown.
+- Staff app: Home > Knowledge centre (`/learn`). Categories (`kb_sections`: the six card tracks, plus any the admin adds), each with guides (`kb_items`: pages written in the studio, or files). Since 0026 it shows the training material only; cards are not shown there (they stay in practice and exams). Search covers guide titles, summaries and page text. What was opened stays on the phone for low signal; files need a connection.
+- Studio: Knowledge centre. Admin, content reviewers and venue managers write and upload; the admin, or a reviewer for that category's track, publishes, one item at a time or the whole category ("Publish all drafts", `kb_publish_section`, publishes drafts that have text). A change by someone who can't publish puts a published item back to draft. Only the admin adds, renames, orders or hides categories. Removing an item retires it and deletes its file; the audit log keeps the record.
+- Page text uses simple marks (`##` heading, `###` sub-heading, `-` bullet, `1.` step, `**bold**`, `>` note); no HTML is ever shown.
 - Files: private storage bucket `knowledge`, PDF, JPG, PNG, WebP or MP4, up to 50 MB, saved as `<category>/<random id>.<ext>`. Staff can only open a file while its item is published, through a link that runs out after an hour. Supabase Free includes 1 GB of files and limited monthly download traffic, so keep videos short.
 - Staff and studio reach the tables only through the `kb_*` functions; there is no direct table access.
+- The 57 training pages (23 December) are not in the repository. To load a batch of pages without putting the text in the public repository: base64 of a JSON list of `{section_id, title, summary, body}`, inserted in pieces into `kb_import (n, part)` from the SQL editor, then `select kb_import_run('<sha256 of the JSON>');`. It checks the fingerprint, adds each page as a draft (skipping titles already in that category), logs it and empties the table. Only the database owner (SQL editor) can use it.
+- Applying a migration when the SQL editor can't take long pasted text: `select net.http_get('<raw GitHub URL of the file at a commit>')`, check the length and sha256 of the reply in `net._http_response`, then run it with `execute` inside a `do` block that refuses it if the fingerprint differs.
 
 ### Content rules the database enforces
 
